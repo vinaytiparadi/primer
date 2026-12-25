@@ -6,6 +6,8 @@ export async function proxy(request: NextRequest) {
 
     const isPublicPath =
         pathname.startsWith("/login") ||
+        pathname.startsWith("/s/") ||
+        pathname === "/s" ||
         pathname.startsWith("/api/auth") ||
         pathname.startsWith("/_next") ||
         pathname === "/favicon.ico";
