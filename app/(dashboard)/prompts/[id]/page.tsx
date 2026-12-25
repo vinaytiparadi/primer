@@ -18,7 +18,9 @@ import {
     X,
     FileText,
     Settings2,
-    Code2
+    Code2,
+    Share2,
+    Globe
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -36,6 +38,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
+import { SharePromptDialog, type ShareState } from "@/components/share-prompt-dialog";
 import { cn } from "@/lib/utils";
 
 interface Version {
@@ -62,6 +65,9 @@ interface PromptData {
     description: string | null;
     isFavorite: boolean;
     isPinned: boolean;
+    isPublic: boolean;
+    shareId: string | null;
+    sharedAt: string | null;
     usageCount: number;
     category: Category | null;
     versions: Version[];
@@ -79,6 +85,7 @@ export default function PromptDetailPage() {
     const [editSystem, setEditSystem] = useState("");
     const [copied, setCopied] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [shareOpen, setShareOpen] = useState(false);
 
     const fetchPrompt = useCallback(async () => {
         const res = await fetch(`/api/prompts/${id}`);
@@ -269,6 +276,25 @@ export default function PromptDetailPage() {
 
                 <div className="flex items-center gap-2">
                     <Button
+                        variant={prompt.isPublic ? "secondary" : "outline"}
+                        size="sm"
+                        className="gap-1.5"
+                        onClick={() => setShareOpen(true)}
+                    >
+                        {prompt.isPublic ? (
+                            <>
+                                <Globe className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                Shared
+                            </>
+                        ) : (
+                            <>
+                                <Share2 className="h-4 w-4" />
+                                Share
+                            </>
+                        )}
+                    </Button>
+
+                    <Button
                         variant="ghost"
                         size="icon"
                         onClick={toggleFavorite}
@@ -299,6 +325,19 @@ export default function PromptDetailPage() {
                     </DropdownMenu>
                 </div>
             </div>
+
+            <SharePromptDialog
+                open={shareOpen}
+                onOpenChange={setShareOpen}
+                promptId={prompt.id}
+                promptTitle={prompt.title}
+                isPublic={prompt.isPublic}
+                shareId={prompt.shareId}
+                sharedAt={prompt.sharedAt}
+                onShareChange={(next: ShareState) =>
+                    setPrompt((prev) => (prev ? { ...prev, ...next } : prev))
+                }
+            />
 
             <div className="space-y-4">
                 <div className="flex items-center justify-between">

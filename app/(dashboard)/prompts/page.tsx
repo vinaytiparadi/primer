@@ -17,7 +17,9 @@ import {
     MoreHorizontal,
     PenLine,
     Trash2,
-    Loader2
+    Loader2,
+    Share2,
+    Globe
 } from "lucide-react";
 import { cn, formatDate } from "@/lib/utils";
 import {
@@ -28,6 +30,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { SharePromptDialog, type ShareState } from "@/components/share-prompt-dialog";
 
 
 interface Prompt {
@@ -35,6 +38,9 @@ interface Prompt {
     title: string;
     description: string | null;
     isFavorite: boolean;
+    isPublic: boolean;
+    shareId: string | null;
+    sharedAt: string | null;
     usageCount: number;
     updatedAt: string;
     category: { id: string; name: string; color: string | null } | null;
@@ -56,6 +62,7 @@ function PromptsContent() {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
     const [total, setTotal] = useState(0);
+    const [sharingPrompt, setSharingPrompt] = useState<Prompt | null>(null);
 
     const fetchPrompts = useCallback(async () => {
         setLoading(true);
@@ -246,8 +253,19 @@ function PromptsContent() {
                                         </td>
                                         <td className="p-4 text-left align-middle">
                                             <Link href={`/prompts/${prompt.id}`} className="block group/link">
-                                                <div className="font-medium text-foreground group-hover/link:underline cursor-pointer">
-                                                    {prompt.title}
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <span className="font-medium text-foreground group-hover/link:underline cursor-pointer">
+                                                        {prompt.title}
+                                                    </span>
+                                                    {prompt.isPublic && (
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="text-[10px] h-5 px-1.5 gap-1 font-normal border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                                        >
+                                                            <Globe className="h-2.5 w-2.5" />
+                                                            Shared
+                                                        </Badge>
+                                                    )}
                                                 </div>
                                                 {prompt.description && (
                                                     <div className="text-xs text-muted-foreground line-clamp-1 max-w-[300px]">
@@ -322,6 +340,10 @@ function PromptsContent() {
                                                                 Edit
                                                             </Link>
                                                         </DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => setSharingPrompt(prompt)}>
+                                                            <Share2 className="mr-2 h-4 w-4" />
+                                                            {prompt.isPublic ? "Manage Share" : "Share"}
+                                                        </DropdownMenuItem>
                                                         <DropdownMenuItem onClick={(e) => copyTitle(e, prompt)}>
                                                             <Copy className="mr-2 h-4 w-4" />
                                                             Copy Title
@@ -345,6 +367,26 @@ function PromptsContent() {
                     </table>
                 </div>
             </div>
+
+            {sharingPrompt && (
+                <SharePromptDialog
+                    open={!!sharingPrompt}
+                    onOpenChange={(open) => {
+                        if (!open) setSharingPrompt(null);
+                    }}
+                    promptId={sharingPrompt.id}
+                    promptTitle={sharingPrompt.title}
+                    isPublic={sharingPrompt.isPublic}
+                    shareId={sharingPrompt.shareId}
+                    sharedAt={sharingPrompt.sharedAt}
+                    onShareChange={(next: ShareState) => {
+                        setSharingPrompt((prev) => (prev ? { ...prev, ...next } : prev));
+                        setPrompts((prev) =>
+                            prev.map((p) => (p.id === sharingPrompt.id ? { ...p, ...next } : p))
+                        );
+                    }}
+                />
+            )}
         </div>
     );
 }

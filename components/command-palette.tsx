@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 interface SearchResult {
     id: string;
@@ -18,6 +18,8 @@ export default function CommandPalette() {
     const [loading, setLoading] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const router = useRouter();
+    const pathname = usePathname();
+    const isSharedPage = pathname.startsWith("/s/") || pathname === "/s";
 
     const search = useCallback(async (q: string) => {
         if (!q.trim()) {
@@ -25,19 +27,30 @@ export default function CommandPalette() {
             return;
         }
         setLoading(true);
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-        const data = await res.json();
-        setResults(data.results || []);
-        setSelected(0);
-        setLoading(false);
+        try {
+            const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+            if (!res.ok) {
+                setResults([]);
+                return;
+            }
+            const data = await res.json();
+            setResults(data.results || []);
+            setSelected(0);
+        } catch {
+            setResults([]);
+        } finally {
+            setLoading(false);
+        }
     }, []);
 
     useEffect(() => {
+        if (isSharedPage) return;
         const timer = setTimeout(() => search(query), 200);
         return () => clearTimeout(timer);
-    }, [query, search]);
+    }, [query, search, isSharedPage]);
 
     useEffect(() => {
+        if (isSharedPage) return;
         function handleKeyDown(e: KeyboardEvent) {
             if ((e.metaKey || e.ctrlKey) && e.key === "k") {
                 e.preventDefault();
@@ -73,7 +86,7 @@ export default function CommandPalette() {
 
         document.addEventListener("keydown", handleKeyDown);
         return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [open, results, selected, router]);
+    }, [open, results, selected, router, isSharedPage]);
 
     useEffect(() => {
         if (open) {
@@ -81,7 +94,7 @@ export default function CommandPalette() {
         }
     }, [open]);
 
-    if (!open) return null;
+    if (isSharedPage || !open) return null;
 
     return (
         <div
